@@ -1,104 +1,212 @@
 import { useState } from "react";
 
-const questions = [
+const initialFriends = [
   {
-    id: 3457,
-    question: "What language is React based on?",
-    answer: "JavaScript",
+    id: 118836,
+    name: "Clark",
+    image: "https://i.pravatar.cc/48?u=118836",
+    balance: -7,
   },
   {
-    id: 7336,
-    question: "What are the building blocks of React apps?",
-    answer: "Components",
+    id: 933372,
+    name: "Sarah",
+    image: "https://i.pravatar.cc/48?u=933372",
+    balance: 20,
   },
   {
-    id: 8832,
-    question: "What's the name of the syntax we use to describe a UI in React?",
-    answer: "JSX",
-  },
-  {
-    id: 1297,
-    question: "How to pass data from parent to child components?",
-    answer: "Props",
-  },
-  {
-    id: 9103,
-    question: "How to give components memory?",
-    answer: "useState hook",
-  },
-  {
-    id: 2002,
-    question:
-      "What do we call an input element that is completely synchronised with state?",
-    answer: "Controlled element",
-  },
-  {
-    id: 5561,
-    question: "Which hook is used to perform side effects in React?",
-    answer: "useEffect hook",
-  },
-  {
-    id: 7782,
-    question: "How do you create a list of elements in React?",
-    answer: "Using map() function",
-  },
-  {
-    id: 9921,
-    question: "What is the purpose of keys in a list of React elements?",
-    answer: "To help React identify which items have changed",
-  },
-  {
-    id: 1134,
-    question:
-      "How do you prevent a child component from re-rendering unnecessarily?",
-    answer: "React.memo",
-  },
-  {
-    id: 8475,
-    question: "Which hook lets you access the context in React?",
-    answer: "useContext hook",
-  },
-  {
-    id: 6623,
-    question:
-      "What is the difference between controlled and uncontrolled components?",
-    answer:
-      "Controlled components have state managed by React, uncontrolled manage their own state",
+    id: 499476,
+    name: "Anthony",
+    image: "https://i.pravatar.cc/48?u=499476",
+    balance: 0,
   },
 ];
 
 export default function App() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [friends, setFriends] = useState(initialFriends);
+  const [selectedFriend, setSelectedFriend] = useState(null);
+
+  function handleSplitBill(value) {
+    setFriends((friends) =>
+      friends.map((friend) =>
+        friend.id === selectedFriend.id
+          ? { ...friend, balance: friend.balance + value }
+          : friend,
+      ),
+    );
+
+    setSelectedFriend(null);
+  }
+
   return (
     <div className="app">
-      <FlashCards />
+      <div className="sidebar">
+        <FriendsList
+          friends={friends}
+          open={isOpen}
+          handleToggle={setIsOpen}
+          selectedFriend={selectedFriend}
+          selectFriend={setSelectedFriend}
+        />
+        {isOpen && <FormAddFriend friends={friends} addFriends={setFriends} />}
+      </div>
+      {selectedFriend && (
+        <FormSplitBill
+          selectedFriend={selectedFriend}
+          onSplitBill={handleSplitBill}
+        />
+      )}
     </div>
   );
 }
 
-function FlashCards() {
-  const [selectedId, setSelectedId] = useState(null);
+function FriendsList({
+  friends,
+  open,
+  handleToggle,
+  selectedFriend,
+  selectFriend,
+}) {
+  return (
+    <>
+      <ul>
+        {friends.map((friend) => (
+          <Friend
+            friend={friend}
+            key={friend.id}
+            selectedFriend={selectedFriend}
+            selectFriend={selectFriend}
+          />
+        ))}
+      </ul>
+      <button className="button" onClick={() => handleToggle((open) => !open)}>
+        {open ? "Close" : "Add new friend"}
+      </button>
+    </>
+  );
+}
+
+function Friend({ friend, selectedFriend, selectFriend }) {
+  const isSelected = selectedFriend?.id === friend.id;
+  return (
+    <li className={isSelected ? "selected" : ""}>
+      <img src={friend.image} alt={friend.name} />
+      <h3>{friend.name}</h3>
+      {friend.balance < 0 && (
+        <p className="red">
+          You owe {friend.name} {Math.abs(friend.balance)}€
+        </p>
+      )}
+      {friend.balance > 0 && (
+        <p className="green">
+          {friend.name} owe You {Math.abs(friend.balance)}€
+        </p>
+      )}
+      {friend.balance === 0 && <p>You and {friend.name} are even</p>}
+
+      <button
+        className="button"
+        onClick={() => selectFriend(isSelected ? null : friend)}
+      >
+        {isSelected ? "Close" : "Select"}
+      </button>
+    </li>
+  );
+}
+
+function FormAddFriend({ friends, addFriends }) {
+  const [name, setName] = useState("");
+  const [image, setImage] = useState("");
+
+  function handleSubmit(e) {
+    e.preventDefault();
+
+    function getRandomSixDigits() {
+      return Math.floor(100000 + Math.random() * 900000);
+    }
+    if (!name) return;
+    let randImg;
+    if (!image) randImg = `https://i.pravatar.cc/48?u=${getRandomSixDigits()}`;
+
+    const newFriend = {
+      id: Date.now(),
+      name: name,
+      image: image || randImg,
+      balance: 0,
+    };
+
+    addFriends([...friends, newFriend]);
+    setName("");
+    setImage("");
+  }
 
   return (
-    <div className="flashcards">
-      {questions.map((question) => (
-        <div
-          className={`card ${question.id === selectedId ? "selected" : ""}`}
-          key={question.id}
-          onClick={() =>
-            setSelectedId(selectedId !== question.id ? question.id : null)
-          }
-        >
-          <div className="card-inner">
-            <div className="card-front">
-              <p>{question.question}</p>
-            </div>
+    <form className="form-add-friend hide" onSubmit={handleSubmit}>
+      <label>Friend name</label>
+      <input
+        type="text"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <label>Image url</label>
+      <input
+        type="text"
+        value={image}
+        onChange={(e) => setImage(e.target.value)}
+      />
+      <button className="button">Add</button>
+    </form>
+  );
+}
 
-            <div className="card-back">
-              <p>{question.answer}</p>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
+function FormSplitBill({ selectedFriend, onSplitBill }) {
+  const [bill, setBill] = useState("");
+  const [paidByUser, setPaidByUser] = useState("");
+  const [whoIsPaying, setWhoIsPaying] = useState("user");
+  const paidByFriend = bill ? bill - paidByUser : "";
+
+  function handleSubmit(e) {
+    e.preventDefault();
+
+    if (!bill || !paidByUser) return;
+    onSplitBill(whoIsPaying === "user" ? paidByFriend : -paidByUser);
+  }
+
+  return (
+    <form className="form-split-bill" onSubmit={handleSubmit}>
+      <h2>Split a bill with {selectedFriend.name}</h2>
+
+      <label>Bill value</label>
+      <input
+        type="text"
+        value={bill}
+        onChange={(e) => setBill(Number(e.target.value))}
+      />
+
+      <label>Your expense</label>
+      <input
+        type="text"
+        value={paidByUser}
+        onChange={(e) =>
+          setPaidByUser(
+            Number(e.target.value) > bill ? paidByUser : Number(e.target.value),
+          )
+        }
+      />
+
+      <label>{selectedFriend.name} expense</label>
+      <input type="text" disabled value={paidByFriend} />
+
+      <label>Who is paing the bill</label>
+      <select
+        value={whoIsPaying}
+        onChange={(e) => setWhoIsPaying(e.target.value)}
+      >
+        <option value="user">You</option>
+        <option value={selectedFriend.name}>{selectedFriend.name}</option>
+      </select>
+
+      <button className="button">Split bill</button>
+    </form>
   );
 }
