@@ -1,6 +1,6 @@
-# SplitFriends 💸
+# SplitMate 💸
 
-SplitFriends is a simple React application that helps friends split bills and track who owes whom.
+SplitMate is a simple React application that helps friends split bills and track who owes whom.
 
 The app allows users to add friends, select a friend, and split a bill between them while automatically updating balances.
 
